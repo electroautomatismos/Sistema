@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#132b42">
+  <title>Electroautomatismos.st · Gestión biomédica</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><span>e</span><i></i></div>
+        <div>
+          <strong>electroautomatismos</strong>
+          <small>Gestión biomédica</small>
+        </div>
+      </div>
+
+      <nav id="mainNav" class="main-nav" aria-label="Navegación principal">
+        <button class="nav-item active" data-view="dashboard"><span class="nav-icon">⌂</span><span>Resumen</span></button>
+        <button class="nav-item" data-view="institutions"><span class="nav-icon">✚</span><span>Instituciones</span></button>
+        <button class="nav-item" data-view="inventory"><span class="nav-icon">▤</span><span>Inventario</span></button>
+        <button class="nav-item" data-view="templates"><span class="nav-icon">◆</span><span>Equipos</span></button>
+        <button class="nav-item" data-view="profiles"><span class="nav-icon">◉</span><span>Perfiles</span></button>
+        <button class="nav-item" data-view="reports"><span class="nav-icon">▣</span><span>Informes</span></button>
+        <button class="nav-item" data-view="schedules"><span class="nav-icon">□</span><span>Cronogramas</span></button>
+      </nav>
+
+      <div class="sidebar-card">
+        <span class="eyebrow">Sesión local</span>
+        <strong>SQLite + respaldo del navegador</strong>
+        <p>Use la página desde <b>localhost:3000</b> para guardar en la base de datos.</p>
+        <span class="status-dot">Sistema disponible</span>
+      </div>
+
+      <div class="profile">
+        <div class="avatar">EM</div>
+        <div><strong>Equipo biomédico</strong><small>Administrador</small></div>
+        <button id="logoutButton" title="Cerrar sesión">Salir</button>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <button id="menuButton" class="icon-button menu-button" aria-label="Abrir menú">☰</button>
+        <div>
+          <p class="breadcrumbs" id="breadcrumbs">Gestión biomédica / Resumen</p>
+          <h1 id="pageTitle">Buenos días, equipo</h1>
+        </div>
+        <div class="top-actions">
+          <label class="global-search">
+            <span>⌕</span>
+            <input id="globalSearch" type="search" placeholder="Buscar equipo, serie o institución">
+          </label>
+          <button class="icon-button" title="Notificaciones">◔<b></b></button>
+          <button class="primary-button" data-action="open-import"><span>⇧</span> Importar Excel</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section id="dashboardView" class="view active">
+          <div class="welcome-row">
+            <div><p id="todayLabel">Aquí está el estado de su operación.</p></div>
+            <button class="secondary-button" data-action="open-equipment"><span>＋</span> Registrar equipo</button>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card blue">
+              <div class="stat-icon">▤</div>
+              <div><span>Equipos registrados</span><strong id="statEquipment">0</strong><small id="statEquipmentNote">Inventario consolidado</small></div>
+              <button data-view-link="inventory">→</button>
+            </article>
+            <article class="stat-card green">
+              <div class="stat-icon">✓</div>
+              <div><span>Equipos operativos</span><strong id="statOperational">0</strong><small id="statOperationalNote">0% del inventario</small></div>
+              <button data-view-link="inventory">→</button>
+            </article>
+            <article class="stat-card orange">
+              <div class="stat-icon">◆</div>
+              <div><span>Plantillas de equipos</span><strong id="statTemplates">0</strong><small>Modelos técnicos reutilizables</small></div>
+              <button data-view-link="templates">→</button>
+            </article>
+            <article class="stat-card violet">
+              <div class="stat-icon">✚</div>
+              <div><span>Instituciones activas</span><strong id="statInstitutions">0</strong><small id="statSitesNote">0 sedes registradas</small></div>
+              <button data-view-link="institutions">→</button>
+            </article>
+            <article class="stat-card blue">
+              <div class="stat-icon">▣</div>
+              <div><span>Informes pendientes</span><strong id="statReportsPending">0</strong><small id="statReportsNote">Informes generados sin cerrar</small></div>
+              <button data-view-link="reports">→</button>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel schedule-panel">
+              <div class="panel-heading">
+                <div><span class="eyebrow">Agenda operativa</span><h2>Próximos mantenimientos</h2></div>
+                <button class="text-button" data-view-link="schedules">Ver cronograma <span>→</span></button>
+              </div>
+              <div id="upcomingList" class="upcoming-list"></div>
+            </article>
+
+            <article class="panel institutions-summary">
+              <div class="panel-heading">
+                <div><span class="eyebrow">Cobertura</span><h2>Instituciones</h2></div>
+                <button class="circle-button" data-action="open-institution" title="Agregar institución">＋</button>
+              </div>
+              <div id="institutionSummary"></div>
+              <button class="wide-link" data-view-link="institutions">Administrar instituciones <span>→</span></button>
+            </article>
+          </div>
+
+          <article class="panel recent-panel">
+            <div class="panel-heading">
+              <div><span class="eyebrow">Actividad reciente</span><h2>Últimos equipos registrados</h2></div>
+              <button class="text-button" data-view-link="inventory">Ver inventario <span>→</span></button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Equipo</th><th>Institución / sede</th><th>Ubicación</th><th>Serie</th><th>Estado</th><th></th></tr></thead>
+                <tbody id="recentEquipment"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="institutionsView" class="view">
+          <div class="section-hero">
+            <div><span class="eyebrow">Estructura de atención</span><h2>Instituciones y sedes</h2><p>Organice hospitales, centros de salud y puestos satélite. Puede subir o quitar logos por institución.</p></div>
+            <button class="primary-button" data-action="open-institution">＋ Nueva institución</button>
+          </div>
+          <div id="institutionCards" class="institution-grid"></div>
+        </section>
+
+        <section id="inventoryView" class="view">
+          <div class="section-hero">
+            <div><span class="eyebrow">Inventario variable</span><h2>Inventario biomédico</h2><p>Serie, sede, sala y estado viven aquí; la ficha técnica común viene de la pestaña Equipos.</p></div>
+            <div class="hero-actions">
+              <button class="secondary-button" data-action="open-bulk-life-sheets">⇩ Descargar hojas de vida</button>
+              <button class="secondary-button" data-action="open-import">⇧ Importar Excel</button>
+              <button class="primary-button" data-action="open-equipment">＋ Registrar equipo</button>
+            </div>
+          </div>
+          <article class="panel">
+            <div class="filter-bar">
+              <label class="search-field"><span>⌕</span><input id="inventorySearch" type="search" placeholder="Buscar por equipo, marca, modelo o serie"></label>
+              <select id="institutionFilter"><option value="">Todas las instituciones</option></select>
+              <select id="statusFilter">
+                <option value="">Todos los estados</option>
+                <option>Operativo</option><option>En mantenimiento</option><option>Fuera de servicio</option>
+              </select>
+              <button id="exportCsvButton" class="icon-text-button">⇩ Exportar CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table class="inventory-table">
+                <thead><tr><th>Ítem</th><th>Equipo</th><th>Marca / modelo</th><th>Área / sala</th><th>Serie</th><th>Estado</th><th>Periodicidad</th><th></th></tr></thead>
+                <tbody id="inventoryTable"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="inventoryCount">0 equipos</span><small>La información se conserva en SQLite cuando use localhost:3000.</small></div>
+          </article>
+        </section>
+
+        <section id="templatesView" class="view">
+          <div class="section-hero">
+            <div><span class="eyebrow">Base técnica reutilizable</span><h2>Equipos</h2><p>Plantillas por nombre, marca y modelo. Los cambios comunes se aplican al inventario asociado.</p></div>
+            <div class="hero-actions">
+              <button class="secondary-button" data-action="open-template-import">⇧ Importar plantillas</button>
+              <button id="exportTemplatesCsvButton" class="secondary-button">⇩ Exportar CSV</button>
+              <button class="primary-button" data-action="open-template">＋ Nuevo equipo</button>
+            </div>
+          </div>
+          <article class="panel">
+            <div class="filter-bar template-filter">
+              <label class="search-field"><span>⌕</span><input id="templateSearch" type="search" placeholder="Buscar plantilla por nombre, marca o modelo"></label>
+              <button class="icon-text-button" data-action="open-bulk-life-sheets">⇩ Hojas de vida desde plantillas</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Imagen</th><th>Equipo</th><th>Marca / modelo</th><th>Riesgo</th><th>Periodicidad</th><th>Usado en inventario</th><th></th></tr></thead>
+                <tbody id="templateTable"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="templateCount">0 plantillas</span><small>Estas plantillas no guardan institución, sede, sala ni serial.</small></div>
+          </article>
+        </section>
+
+        <section id="profilesView" class="view">
+          <div class="section-hero">
+            <div><span class="eyebrow">Firmas y responsables</span><h2>Perfiles profesionales</h2><p>Registre los profesionales biomédicos y su firma para insertarla en la hoja de vida.</p></div>
+            <button class="primary-button" data-action="open-profile">＋ Nuevo perfil</button>
+          </div>
+          <div id="profileCards" class="profile-grid"></div>
+        </section>
+
+        <section id="reportsView" class="view">
+          <div class="section-hero">
+            <div><span class="eyebrow">Informes de servicio</span><h2>Informes</h2><p>Genere informes por institución, sede, área y mes; firme una vez y aplique a todos los equipos del área.</p></div>
+            <div class="hero-actions">
+              <button class="secondary-button" data-action="print-reports">⌑ Imprimir informes</button>
+              <button class="primary-button" data-action="open-report-generator">＋ Generar informes</button>
+            </div>
+          </div>
+          <article class="panel report-config">
+            <label>Institución<select id="reportInstitution"></select></label>
+            <label>Sede<select id="reportSite"></select></label>
+            <label>Área<input id="reportAreaFilter" placeholder="Opcional"></label>
+            <label>Mes<input id="reportMonthFilter" type="month"></label>
+            <button id="filterReportsButton" class="secondary-button">Filtrar</button>
+          </article>
+          <article class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>N°</th><th>Equipo</th><th>Institución / área</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+                <tbody id="reportsTable"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="reportsCount">0 informes</span><small>Los informes al día son los que ya tienen firmas o fueron marcados como cerrados.</small></div>
+          </article>
+        </section>
+
+        <section id="schedulesView" class="view">
+          <div class="section-hero">
+            <div><span class="eyebrow">Planeación preventiva</span><h2>Cronogramas de mantenimiento</h2><p>Frecuencia trimestral general y semestral para rayos X, neveras y congeladores.</p></div>
+            <button id="printScheduleButton" class="primary-button">⌑ Imprimir / PDF</button>
+          </div>
+          <article class="panel schedule-config">
+            <label>Institución<select id="scheduleInstitution"></select></label>
+            <label>Sede<select id="scheduleSite"></select></label>
+            <label>Año<select id="scheduleYear"></select></label>
+            <label>Área<select id="scheduleArea"></select></label>
+            <label>Primera fecha del área<input id="scheduleAreaStart" type="date"></label>
+            <label>Formato<select id="scheduleFormat"><option value="week">Semanas: 3 Sem de Feb</option><option value="date">Fecha exacta</option></select></label>
+            <label class="inline-check"><input id="scheduleAllowCrossYear" type="checkbox" checked> Permitir fechas al siguiente año</label>
+            <button id="generateScheduleButton" class="secondary-button">↻ Generar cronograma</button>
+          </article>
+          <article id="scheduleDocument" class="panel printable-schedule">
+            <div class="document-header">
+              <div class="doc-logo"><div class="brand-mark"><span>e</span><i></i></div><strong>electroautomatismos.st</strong></div>
+              <div><span>CRONOGRAMA DE ACTIVIDADES</span><h2 id="scheduleDocTitle">Seleccione una institución</h2><p id="scheduleDocMeta">Mantenimiento preventivo de equipos biomédicos</p></div>
+              <div><b id="scheduleDocDate"></b><small>Documento controlado</small></div>
+            </div>
+            <div class="table-wrap">
+              <table class="schedule-table">
+                <thead>
+                  <tr><th>Ítem</th><th>Descripción del equipo</th><th>Marca / modelo</th><th>Serie</th><th>Ubicación</th><th>Periodicidad</th><th>Fechas programadas</th><th>Actividad</th></tr>
+                </thead>
+                <tbody id="scheduleTable"></tbody>
+              </table>
+            </div>
+            <div class="signatures">
+              <div><span>REALIZADO POR</span><b>Profesional biomédico</b></div>
+              <div><span>JEFE DE ÁREA / CENTRO</span><b></b></div>
+              <div><span>REVISADO</span><b></b></div>
+              <div><span>APROBADO</span><b></b></div>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <section id="institutionModal" class="modal" hidden>
+      <div class="modal-heading"><div><span class="eyebrow">Nueva organización</span><h2>Agregar institución</h2></div><button class="modal-close">×</button></div>
+      <form id="institutionForm">
+        <div class="form-grid">
+          <label class="span-2">Nombre de la institución<input name="name" required placeholder="Ej. E.S.E. Hospital Municipal"></label>
+          <label>NIT<input name="nit" placeholder="900000000-1"></label>
+          <label>Código de habilitación<input name="code" placeholder="Código REPS"></label>
+          <label class="span-2">Dirección<input name="address" placeholder="Dirección principal"></label>
+          <label>Ciudad / municipio<input name="city" required></label>
+          <label>Departamento<input name="department" value="Magdalena"></label>
+          <label class="span-2">Nombre de la sede principal<input name="siteName" required placeholder="Sede principal"></label>
+        </div>
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button class="primary-button">Guardar institución</button></div>
+      </form>
+    </section>
+
+    <section id="siteModal" class="modal" hidden>
+      <div class="modal-heading"><div><span class="eyebrow">Nueva ubicación</span><h2>Agregar sede</h2></div><button class="modal-close">×</button></div>
+      <form id="siteForm">
+        <input name="institutionId" type="hidden">
+        <div class="form-grid">
+          <label class="span-2">Nombre de la sede<input name="name" required placeholder="Ej. Centro de Salud La Esperanza"></label>
+          <label>Tipo<select name="type"><option>Sede principal</option><option>Centro de salud</option><option>Puesto de salud</option><option>Sede satélite</option></select></label>
+          <label>Municipio<input name="city" required></label>
+          <label class="span-2">Dirección<input name="address"></label>
+        </div>
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button class="primary-button">Guardar sede</button></div>
+      </form>
+    </section>
+
+    <section id="equipmentModal" class="modal large" hidden>
+      <div class="modal-heading"><div><span class="eyebrow">Inventario</span><h2 id="equipmentModalTitle">Registrar equipo</h2></div><button class="modal-close">×</button></div>
+      <form id="equipmentForm">
+        <input name="id" type="hidden">
+        <div class="form-section-title">Identificación del equipo</div>
+        <div class="form-grid">
+          <label class="span-2">Plantilla técnica<select name="templateId" id="equipmentTemplate"></select></label>
+          <label>Institución<select name="institutionId" id="equipmentInstitution" required></select></label>
+          <label>Sede<select name="siteId" id="equipmentSite" required></select></label>
+          <label>Ítem<input name="item" type="number" min="1" required></label>
+          <label>Estado<select name="status"><option>Operativo</option><option>En mantenimiento</option><option>Fuera de servicio</option></select></label>
+          <label>Área / Centro de costos<input name="area" required placeholder="Urgencias"></label>
+          <label>Sala / Ubicación<input name="room" required placeholder="Reanimación"></label>
+          <label>Número de serie / inventario<input name="serial" required></label>
+          <label>Jefe de área / centro<input name="areaChief" placeholder="Opcional"></label>
+          <label>Profesional biomédico<select name="professionalId" id="equipmentProfessional"></select></label>
+        </div>
+        <p class="form-note">Nombre, marca, modelo, imagen y datos técnicos se toman de la plantilla. Si necesita corregirlos para todos los equipos iguales, hágalo en la pestaña <b>Equipos</b>.</p>
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button class="primary-button">Guardar equipo</button></div>
+      </form>
+    </section>
+
+    <section id="templateModal" class="modal large" hidden>
+      <div class="modal-heading"><div><span class="eyebrow">Plantilla técnica</span><h2 id="templateModalTitle">Agregar equipo</h2></div><button class="modal-close">×</button></div>
+      <form id="templateForm">
+        <input name="id" type="hidden">
+        <div class="form-section-title">1. Identificación del equipo</div>
+        <div class="form-grid">
+          <label>Nombre de equipo<input name="name" required></label>
+          <label>Marca<input name="brand" required></label>
+          <label>Modelo<input name="model" required></label>
+          <label>Clasificación de riesgo INVIMA<select name="riskClass"><option>I</option><option>IIA</option><option selected>IIB</option><option>III</option></select></label>
+          <label>Registro sanitario<input name="healthRegistration" placeholder="N/R si no aplica"></label>
+          <label>Periodicidad<select name="periodicity"><option>Automática</option><option>Trimestral</option><option>Semestral</option><option>Anual</option></select></label>
+          <label class="span-2">Imagen de referencia del equipo<input id="templateImageFile" type="file" accept="image/*"></label>
+        </div>
+
+        <div class="form-section-title">2. Registro técnico del equipo</div>
+        <div class="checkbox-grid" data-checkbox-group="sources">
+          <label><input type="checkbox" value="Agua"> Agua</label><label><input type="checkbox" value="Aire"> Aire</label><label><input type="checkbox" value="Gas"> Gas</label><label><input type="checkbox" value="Electricidad"> Electricidad</label><label><input type="checkbox" value="Vapor"> Vapor</label><label><input type="checkbox" value="Derivados del petróleo"> Derivados del petróleo</label><label><input type="checkbox" value="Otros"> Otros</label>
+        </div>
+        <div class="form-grid">
+          <label>Voltaje mín.<input name="voltageMin" placeholder="110"></label><label>Voltaje máx.<input name="voltageMax" placeholder="110"></label>
+          <label>Corriente mín.<input name="currentMin" placeholder="0.5"></label><label>Corriente máx.<input name="currentMax" placeholder="0.5"></label>
+          <label>Potencia<input name="power" placeholder="20"></label><label>Frecuencia<input name="frequency" placeholder="50/60"></label>
+          <label>Presión<input name="pressure" placeholder="0"></label><label>Velocidad<input name="speed" placeholder="0"></label>
+          <label>Temperatura ambiente<input name="temperature" placeholder="25"></label><label>Peso<input name="weight" placeholder="1"></label>
+        </div>
+
+        <div class="form-section-title">3. Accesorios / componentes</div>
+        <div id="accessoryEditor" class="accessory-editor"></div>
+        <button type="button" id="addAccessoryButton" class="secondary-button compact-button">＋ Agregar accesorio</button>
+
+        <div class="form-section-title">4. Registro de apoyo técnico</div>
+        <div class="form-grid">
+          <label>Manuales<select name="manual"><option>No</option><option>Sí</option></select></label>
+          <label>Planos<select name="plans"><option>No</option><option>Sí</option></select></label>
+          <label>Uso<select name="use"><option>Básico</option><option selected>Médico</option><option>Apoyo</option></select></label>
+          <label>Riesgo<select name="risk"><option>Alto</option><option>Medio</option><option>Bajo</option></select></label>
+        </div>
+
+        <div class="form-section-title">5. Clase de tecnología predominante</div>
+        <div class="checkbox-grid" data-checkbox-group="technology">
+          <label><input type="checkbox" value="Eléctrico"> Eléctrico</label><label><input type="checkbox" value="Electrónico"> Electrónico</label><label><input type="checkbox" value="Mecánico"> Mecánico</label><label><input type="checkbox" value="Hidráulico"> Hidráulico</label><label><input type="checkbox" value="Neumático"> Neumático</label><label><input type="checkbox" value="Vapor"> Vapor</label><label><input type="checkbox" value="Otro"> Otro</label>
+        </div>
+
+        <div class="form-section-title">6. Clasificación biomédica</div>
+        <div class="checkbox-grid" data-checkbox-group="biomedicalClass">
+          <label><input type="checkbox" value="Diagnóstico"> Diagnóstico</label><label><input type="checkbox" value="Tratamiento y mantenimiento de la vida"> Tratamiento y mantenimiento de vida</label><label><input type="checkbox" value="Rehabilitación"> Rehabilitación</label><label><input type="checkbox" value="Prevención"> Prevención</label><label><input type="checkbox" value="Análisis de laboratorio"> Análisis de laboratorio</label>
+        </div>
+
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button class="primary-button">Guardar plantilla</button></div>
+      </form>
+    </section>
+
+    <section id="profileModal" class="modal" hidden>
+      <div class="modal-heading"><div><span class="eyebrow">Profesional biomédico</span><h2 id="profileModalTitle">Nuevo perfil</h2></div><button class="modal-close">×</button></div>
+      <form id="profileForm">
+        <input name="id" type="hidden">
+        <div class="form-grid">
+          <label class="span-2">Nombre del profesional<input name="name" required></label>
+          <label class="span-2">Cargo<input name="role" required value="Profesional biomédico"></label>
+          <label class="span-2">Imagen de la firma<input id="signatureFile" type="file" accept="image/*"></label>
+        </div>
+        <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button class="primary-button">Guardar perfil</button></div>
+      </form>
+    </section>
+
+    <section id="importModal" class="modal large" hidden>
+      <div class="modal-heading"><div><span class="eyebrow">Carga masiva</span><h2 id="importTitle">Importar inventario desde Excel</h2></div><button class="modal-close">×</button></div>
+      <div id="inventoryImportTargets" class="import-targets">
+        <label>Institución<select id="importInstitution"></select></label>
+        <label>Sede<select id="importSite"></select></label>
+      </div>
+      <label id="dropZone" class="drop-zone">
+        <input id="excelFile" type="file" accept=".xlsx,.xls,.csv" hidden>
+        <span>⇧</span><strong>Seleccione o arrastre su archivo</strong><small>Excel .xlsx, .xls o CSV · Primera fila: encabezados</small>
+      </label>
+      <div class="mapping-help"><b>Columnas reconocidas automáticamente</b><p id="mappingHelpText">Ítem · Área · Sala · Nombre del equipo · Marca · Modelo · Número de serie · Estado del equipo</p></div>
+      <div id="importPreview" class="import-preview"></div>
+      <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button id="confirmImportButton" class="primary-button" disabled>Importar equipos</button></div>
+    </section>
+
+    <section id="bulkLifeSheetModal" class="modal" hidden>
+      <div class="modal-heading"><div><span class="eyebrow">Descarga masiva</span><h2>Hojas de vida en lote</h2></div><button class="modal-close">×</button></div>
+      <div class="form-grid">
+        <label>Origen<select id="bulkSource"><option value="inventory">Inventario por institución/sede/área</option><option value="templates">Plantillas generales de equipos</option></select></label>
+        <label>Institución<select id="bulkInstitution"></select></label>
+        <label>Sede<select id="bulkSite"></select></label>
+        <label>Área<input id="bulkArea" placeholder="Opcional"></label>
+      </div>
+      <p class="form-note">Se generará un documento imprimible con una hoja por equipo. En el cuadro de impresión puede escoger “Guardar como PDF”.</p>
+      <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button id="generateBulkLifeSheetsButton" class="primary-button">Generar hojas</button></div>
+    </section>
+
+    <section id="reportGeneratorModal" class="modal large" hidden>
+      <div class="modal-heading"><div><span class="eyebrow">Generador por área</span><h2>Generar informes de servicio</h2></div><button class="modal-close">×</button></div>
+      <div class="form-grid">
+        <label>Institución<select id="generatorInstitution"></select></label>
+        <label>Sede<select id="generatorSite"></select></label>
+        <label>Área<select id="generatorArea"></select></label>
+        <label>Fecha del servicio<input id="generatorDate" type="date"></label>
+        <label>Profesional<select id="generatorProfessional"></select></label>
+        <label>Recibido por<input id="generatorReceivedBy" placeholder="Jefe de área / centro"></label>
+      </div>
+      <div class="signature-grid">
+        <div>
+          <h3>Firma trabajo realizado por</h3>
+          <canvas id="generatorWorkerCanvas" class="signature-canvas" width="420" height="120"></canvas>
+          <button type="button" class="secondary-button compact-button" data-clear-canvas="generatorWorkerCanvas">Limpiar firma</button>
+        </div>
+        <div>
+          <h3>Firma recibido a satisfacción</h3>
+          <canvas id="generatorReceiverCanvas" class="signature-canvas" width="420" height="120"></canvas>
+          <button type="button" class="secondary-button compact-button" data-clear-canvas="generatorReceiverCanvas">Limpiar firma</button>
+        </div>
+      </div>
+      <p class="form-note">Estas dos firmas se aplican a todos los informes de los equipos del área seleccionada. Luego cada informe puede editarse individualmente.</p>
+      <div class="modal-actions"><button type="button" class="secondary-button modal-close">Cancelar</button><button id="generateReportsButton" class="primary-button">Generar informes</button></div>
+    </section>
+
+    <section id="reportModal" class="modal sheet-modal" hidden>
+      <div class="sheet-toolbar">
+        <button class="secondary-button modal-close">← Volver</button>
+        <div class="hero-actions">
+          <button id="saveReportButton" class="secondary-button">Guardar informe</button>
+          <button id="printReportButton" class="primary-button">⌑ Imprimir / PDF</button>
+        </div>
+      </div>
+      <div id="reportEditor" class="service-report-wrap"></div>
+    </section>
+
+    <section id="lifeSheetModal" class="modal sheet-modal" hidden>
+      <div class="sheet-toolbar">
+        <button class="secondary-button modal-close">← Volver</button>
+        <button id="printLifeSheetButton" class="primary-button">⌑ Imprimir / PDF</button>
+      </div>
+      <div id="lifeSheet" class="life-sheet"></div>
+    </section>
+  </div>
+
+  <div id="bulkPrintArea" class="bulk-print-area"></div>
+  <div id="reportsPrintArea" class="bulk-print-area"></div>
+  <input id="institutionLogoInput" type="file" accept="image/*" hidden>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

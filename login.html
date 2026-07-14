@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#132b42">
+  <title>Ingreso seguro · electroautomatismos.st</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #102b40;
+      --blue: #1987d1;
+      --orange: #f59b3d;
+      --line: #d9e4ef;
+      --text: #142338;
+      --muted: #65768d;
+      --bg: #eef4fa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at top left, rgba(25,135,209,.18), transparent 32%),
+        linear-gradient(135deg, #f7fbff 0%, var(--bg) 52%, #e6f0f8 100%);
+      color: var(--text);
+      font-family: Inter, Segoe UI, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .login-card {
+      width: min(430px, 100%);
+      padding: 34px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 24px 70px rgba(16, 43, 64, .16);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .brand-mark {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: var(--blue);
+      color: white;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 27px;
+      overflow: hidden;
+    }
+
+    .brand-mark i {
+      position: absolute;
+      right: -10px;
+      bottom: -8px;
+      width: 32px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--orange);
+      transform: rotate(-25deg);
+    }
+
+    .brand strong { display: block; font-size: 18px; }
+    .brand small { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+
+    h1 { margin: 0 0 8px; font-family: Georgia, "Times New Roman", serif; font-size: 28px; }
+    p { margin: 0 0 24px; color: var(--muted); line-height: 1.45; }
+
+    label {
+      display: block;
+      margin-top: 16px;
+      color: #36516b;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    input {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 8px;
+      padding: 12px 14px;
+      border: 1px solid #cddbeb;
+      border-radius: 14px;
+      background: #fbfdff;
+      color: var(--text);
+      font: inherit;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(25,135,209,.12);
+    }
+
+    button {
+      width: 100%;
+      min-height: 50px;
+      margin-top: 24px;
+      border: 0;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #1987d1, #0869ad);
+      color: white;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 14px 28px rgba(25,135,209,.24);
+    }
+
+    button:disabled { opacity: .65; cursor: wait; }
+
+    .message {
+      min-height: 22px;
+      margin-top: 16px;
+      color: #b42318;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .security-note {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <main class="login-card" aria-labelledby="loginTitle">
+    <div class="brand">
+      <div class="brand-mark"><span>e</span><i></i></div>
+      <div>
+        <strong>electroautomatismos.st</strong>
+        <small>Gestión biomédica</small>
+      </div>
+    </div>
+
+    <h1 id="loginTitle">Ingreso seguro</h1>
+    <p>Inicie sesión para acceder al inventario, hojas de vida, cronogramas e informes.</p>
+
+    <form id="loginForm" autocomplete="on">
+      <label for="username">Usuario</label>
+      <input id="username" name="username" autocomplete="username" required autofocus>
+
+      <label for="password">Contraseña</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+      <button id="loginButton" type="submit">Entrar al sistema</button>
+      <div id="message" class="message" role="alert"></div>
+    </form>
+
+    <div class="security-note">
+      Sesión protegida con cookie HttpOnly. Cierre sesión al terminar si usa un equipo compartido.
+    </div>
+  </main>
+
+  <script>
+    const form = document.querySelector("#loginForm");
+    const button = document.querySelector("#loginButton");
+    const message = document.querySelector("#message");
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      button.disabled = true;
+      message.textContent = "";
+
+      try {
+        const response = await fetch("/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: form.username.value.trim(),
+            password: form.password.value
+          })
+        });
+
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "No fue posible iniciar sesión");
+        window.location.href = "/";
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
